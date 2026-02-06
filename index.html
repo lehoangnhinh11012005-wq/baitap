@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bài tập 18 - Memory Card Flip Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        main {
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        .info {
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            perspective: 1000px;
+        }
+
+        /* Mobile: 2 cột */
+        @media (max-width: 600px) {
+            .game-board {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            padding-top: 100%;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flip {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            pointer-events: none;
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            border-radius: 10px;
+            backface-visibility: hidden;
+        }
+
+        .front {
+            background: #4caf50;
+            color: white;
+        }
+
+        .back {
+            background: white;
+            border: 2px solid #4caf50;
+            transform: rotateY(180deg);
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            background: #4caf50;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+    <h1>Memory Card Flip Game</h1>
+    <div class="info">Số lượt: <span id="moves">0</span></div>
+
+    <section class="game-board" id="gameBoard"></section>
+
+    <button onclick="resetGame()">Reset Game</button>
+</main>
+
+<script>
+    const icons = ['🍎', '🍌', '🍇', '🍒'];
+    let cards = [...icons, ...icons];
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let moves = 0;
+    let matchedPairs = 0;
+
+    const gameBoard = document.getElementById('gameBoard');
+    const moveCounter = document.getElementById('moves');
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function createBoard() {
+        gameBoard.innerHTML = '';
+        shuffle(cards);
+
+        cards.forEach(icon => {
+            const card = document.createElement('div');
+            card.classList.add('card');
+
+            card.innerHTML = `
+                <div class="card-face front">?</div>
+                <div class="card-face back">${icon}</div>
+            `;
+
+            card.addEventListener('click', () => flipCard(card, icon));
+            gameBoard.appendChild(card);
+        });
+    }
+
+    function flipCard(card, icon) {
+        if (lockBoard || card.classList.contains('flip')) return;
+
+        card.classList.add('flip');
+
+        if (!firstCard) {
+            firstCard = { card, icon };
+            return;
+        }
+
+        secondCard = { card, icon };
+        moves++;
+        moveCounter.textContent = moves;
+
+        checkMatch();
+    }
+
+    function checkMatch() {
+        if (firstCard.icon === secondCard.icon) {
+            firstCard.card.classList.add('matched');
+            secondCard.card.classList.add('matched');
+            matchedPairs++;
+
+            resetTurn();
+
+            if (matchedPairs === icons.length) {
+                setTimeout(() => {
+                    alert(`🎉 Bạn đã thắng sau ${moves} lượt!`);
+                }, 300);
+            }
+        } else {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.card.classList.remove('flip');
+                secondCard.card.classList.remove('flip');
+                resetTurn();
+            }, 1000);
+        }
+    }
+
+    function resetTurn() {
+        [firstCard, secondCard] = [null, null];
+        lockBoard = false;
+    }
+
+    function resetGame() {
+        moves = 0;
+        matchedPairs = 0;
+        moveCounter.textContent = moves;
+        resetTurn();
+        createBoard();
+    }
+
+    createBoard();
+</script>
+</body>
+</html>
